@@ -1,0 +1,753 @@
+{
+  "name": "AT - 7 : AI Lead Scoring + CRM Sync & Follow-up Automation System (n8n)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-lead",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -960,
+        96
+      ],
+      "id": "5956db8c-dcb2-49cb-9ff3-e0be3a9a1b93",
+      "name": "Webhook",
+      "webhookId": "bc44cea8-c189-435d-96b6-178cafc4af8f"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are a lead scoring assistant.\n\nClassify the lead into HOT, WARM, or COLD.\n\nRules:\n- HOT: Budget > 5L and timeframe <= 1 month\n- WARM: Budget 2L–5L or timeframe 1–3 months\n- COLD: Budget < 2L or timeframe > 3 months\n\nLead Data:\nName: {{ $('Webhook').item.json.body.name }}\nEmail: {{ $('Webhook').item.json.body.email }}\nBudget: {{ $('Webhook').item.json.body.budget }}\nTimeframe: {{ $('Webhook').item.json.body.timeframe }}\nSource: {{ $('Webhook').item.json.body.source }}\n\nOnly respond with one word:\nHOT or WARM or COLD"
+            },
+            {
+              "content": "=Budget: {{$json[\"body\"][\"budget\"]}}\nTimeframe: {{$json[\"body\"][\"timeframe\"]}}\nLocation: {{$json[\"body\"][\"location\"]}}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        128
+      ],
+      "id": "1a3868d4-058c-4eaf-98fa-6ff9460b9bd5",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4c19646d-353e-459f-8d08-03d64937edd4",
+              "leftValue": "={{$json[\"output\"][0][\"content\"][0][\"text\"]}}",
+              "rightValue": "HOT",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        32,
+        128
+      ],
+      "id": "aa2987a4-d4b9-48a3-a4f7-9cd9aa19d78d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ca74c0c4-21ac-455a-bdfa-b543eeb46fcc",
+              "leftValue": "={{$json[\"output\"][0][\"content\"][0][\"text\"]}}",
+              "rightValue": "WARM",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        176,
+        304
+      ],
+      "id": "d4ac57a1-9f6e-43e5-99ba-6f001b0d9fe1",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "url": "https://www.zohoapis.in/crm/v2/Leads/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $('Webhook').item.json.body.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -544,
+        -208
+      ],
+      "id": "590fd086-432d-4d5f-88bf-ad3352c1aa1c",
+      "name": "HTTP Request",
+      "credentials": {
+        "oAuth2Api": {
+          "id": "PNJJJk4tPHBRTfm9",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a8e2edf8-607f-477d-b7d3-0738059e930d",
+              "leftValue": "={{$json[\"data\"].length}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -400,
+        -208
+      ],
+      "id": "573a265d-60dc-4e3b-947f-a61471625d80",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "62cafa21-1c23-4620-acbb-c4fdbaede529",
+              "name": "name",
+              "value": "={{$json[\"body\"][\"name\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "d620e8cd-6148-4292-bf40-83d25f980b14",
+              "name": "email",
+              "value": "={{$json[\"body\"][\"email\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "92069d27-1716-40ee-b6d3-e65c6e56d9a1",
+              "name": "budget",
+              "value": "={{$json[\"body\"][\"budget\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "71a49b3a-eb35-45c2-b4c1-be30d684fb2a",
+              "name": "timeframe",
+              "value": "={{$json[\"body\"][\"timeframe\"]}}",
+              "type": "string"
+            },
+            {
+              "id": "ae0d86de-5091-4fc8-b6d4-f380e1342151",
+              "name": "source",
+              "value": "={{$json[\"body\"][\"source\"]}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -768,
+        96
+      ],
+      "id": "bac13aae-8961-43a1-a7ed-9230e4f253a8",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "operation": "update",
+        "leadId": "={{$node[\"HTTP Request\"].json[\"data\"][0][\"id\"]}}",
+        "updateFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Budget",
+                "value": "={{$node[\"Webhook\"].json[\"body\"][\"budget\"]}}"
+              },
+              {
+                "fieldId": "Timeframe",
+                "value": "={{$node[\"Webhook\"].json[\"body\"][\"timeframe\"] === \"3 months\" ? \"1–3 months\" : $node[\"Webhook\"].json[\"body\"][\"timeframe\"]}}"
+              }
+            ]
+          },
+          "Description": "Lead re-engaged via automation",
+          "Lead_Source": "={{$node[\"Webhook\"].json[\"body\"][\"source\"]}}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -224
+      ],
+      "id": "6ae626cc-2f17-4eb5-971a-dc21f930b46d",
+      "name": "Update a lead",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "Company": "QuicksolveAI",
+        "lastName": "={{ $('Webhook').item.json.body.name }}",
+        "additionalFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Budget",
+                "value": "={{ $('Webhook').item.json.body.budget }}"
+              },
+              {
+                "fieldId": "Timeframe",
+                "value": "={{ $('Webhook').item.json.body.timeframe }}"
+              }
+            ]
+          },
+          "Description": "=Budget: {{$node[\"Webhook\"].json[\"body\"][\"budget\"]}}, Location: {{$node[\"Webhook\"].json[\"body\"][\"location\"]}}, Timeframe: {{$node[\"Webhook\"].json[\"body\"][\"timeframe\"]}}",
+          "Email": "={{ $('Webhook').item.json.body.email }}",
+          "First_Name": "={{ $('Webhook').item.json.body.name }}",
+          "Lead_Source": "={{ $('Webhook').item.json.body.source }}",
+          "Lead_Status": "={{ $('Message a model').item.json.output[0].content[0].text }}",
+          "Phone": "={{ $('Webhook').item.json.body.phone.toString() }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        336,
+        0
+      ],
+      "id": "2a89ea9b-06bd-4467-90ff-49f4aa7e2049",
+      "name": "Create a lead-HOT",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "Company": "QuicksolveAI",
+        "lastName": "={{ $('Webhook').item.json.body.name }}",
+        "additionalFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Budget",
+                "value": "={{ $('Webhook').item.json.body.budget }}"
+              },
+              {
+                "fieldId": "Timeframe",
+                "value": "={{ $('Webhook').item.json.body.timeframe }}"
+              }
+            ]
+          },
+          "Description": "=Budget: {{$node[\"Webhook\"].json[\"body\"][\"budget\"]}}, Location: {{$node[\"Webhook\"].json[\"body\"][\"location\"]}}, Timeframe: {{$node[\"Webhook\"].json[\"body\"][\"timeframe\"]}}",
+          "Email": "={{ $('Webhook').item.json.body.email }}",
+          "First_Name": "={{ $('Webhook').item.json.body.name }}",
+          "Lead_Source": "={{ $('Webhook').item.json.body.source }}",
+          "Lead_Status": "={{ $('Message a model').item.json.output[0].content[0].text }}",
+          "Phone": "={{ $('Webhook').item.json.body.phone.toString() }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        352,
+        224
+      ],
+      "id": "48fed1bb-c100-4def-a883-021b9acdfc93",
+      "name": "Create a lead-WARM",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "lead",
+        "Company": "QuicksolveAI",
+        "lastName": "={{ $('Webhook').item.json.body.name }}",
+        "additionalFields": {
+          "customFields": {
+            "customFields": [
+              {
+                "fieldId": "Budget",
+                "value": "={{ $('Webhook').item.json.body.budget }}"
+              },
+              {
+                "fieldId": "Timeframe",
+                "value": "={{ $('Webhook').item.json.body.timeframe }}"
+              }
+            ]
+          },
+          "Description": "=Budget: {{$node[\"Webhook\"].json[\"body\"][\"budget\"]}}, Location: {{$node[\"Webhook\"].json[\"body\"][\"location\"]}}, Timeframe: {{$node[\"Webhook\"].json[\"body\"][\"timeframe\"]}}",
+          "Email": "={{ $('Webhook').item.json.body.email }}",
+          "First_Name": "={{ $('Webhook').item.json.body.name }}",
+          "Lead_Source": "={{ $('Webhook').item.json.body.source }}",
+          "Lead_Status": "={{ $('Message a model').item.json.output[0].content[0].text }}",
+          "Phone": "={{ $('Webhook').item.json.body.phone.toString() }}"
+        }
+      },
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        352,
+        464
+      ],
+      "id": "7000adf2-72ef-4a78-94e9-e46d5d4df66a",
+      "name": "Create a lead-COLD",
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "KRhe3Y4eb29Tbvlm",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "Immediate Attention Required",
+        "emailType": "text",
+        "message": "=Hi {{ $('Webhook').item.json.body.name }},\n\nThanks for your interest. Based on your requirements, we recommend acting quickly.\n\nOur team will contact you shortly.\n\n- Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        0
+      ],
+      "id": "7b6b21c4-d4a8-4ae2-88ea-c4ff315292a8",
+      "name": "Send a message",
+      "webhookId": "4b12e5d7-ed85-452c-b772-3a560d9782a7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ODwBjrxRlCoHe7BY",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "Let’s Connect Soon",
+        "emailType": "text",
+        "message": "=Hi {{ $('Webhook').item.json.body.name }},\n\nThanks for your interest. We’d love to understand your needs better.\n\nLet us know a good time to connect.\n\n- Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        224
+      ],
+      "id": "4068e169-22bb-46c7-9372-9f940fbd5496",
+      "name": "Send a message1",
+      "webhookId": "4b12e5d7-ed85-452c-b772-3a560d9782a7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ODwBjrxRlCoHe7BY",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Webhook').item.json.body.email }}",
+        "subject": "Stay in Touch",
+        "emailType": "text",
+        "message": "=Hi {{ $('Webhook').item.json.body.name }},\n\nThanks for reaching out. Feel free to contact us anytime.\n\n- Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        464
+      ],
+      "id": "f7457105-602e-4669-aee4-a70932d90c37",
+      "name": "Send a message2",
+      "webhookId": "4b12e5d7-ed85-452c-b772-3a560d9782a7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ODwBjrxRlCoHe7BY",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "from": "+14155238886",
+        "to": "+917995085955",
+        "toWhatsapp": true,
+        "message": "=🔥 Hot Lead Alert!\n\nHi {{ $('Webhook').item.json.body.name }},\n\nWe received your request. Our team will contact you immediately.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        736,
+        0
+      ],
+      "id": "3412051f-4cd6-497a-82c8-f6f992c14073",
+      "name": "Send an SMS/MMS/WhatsApp message",
+      "credentials": {
+        "twilioApi": {
+          "id": "EbOexRt4KhdA8o2n",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        912,
+        0
+      ],
+      "id": "ebd55b10-31a4-4a19-a085-0cf30793f7d7",
+      "name": "Wait",
+      "webhookId": "3e6d6f00-6a4f-4688-b5f1-ac4623a390a4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "aed53109-6d6a-42bf-a6e7-a4758d86906a",
+              "leftValue": "={{ $json[\"Lead_Status\"] }}",
+              "rightValue": "Contacted",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "75462fc5-ebb3-4b4d-b1ab-472806d50c2d",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "from": "+14155238886",
+        "to": "+917995085955",
+        "toWhatsapp": true,
+        "message": "=Hi {{ $('Webhook').item.json.body.name }},\n\nJust following up on your request. Let us know if you're still interested.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        -16
+      ],
+      "id": "62d4aa49-1cd7-4495-8a0b-61cc86bd4469",
+      "name": "Send an SMS/MMS/WhatsApp message1",
+      "credentials": {
+        "twilioApi": {
+          "id": "EbOexRt4KhdA8o2n",
+          "name": "Twilio account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create a lead-HOT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Update a lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Create a lead-WARM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a lead-COLD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a lead-HOT": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a lead-WARM": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a lead-COLD": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Send an SMS/MMS/WhatsApp message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an SMS/MMS/WhatsApp message": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Send an SMS/MMS/WhatsApp message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "abaa14de-9f54-4ecb-9fe8-f68d79c4db4b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b4c7aec71c23cdc802c4dfebcd5b169106ef811e3f5d7ee083aa88bf7f83f60b"
+  },
+  "id": "Jc8myfYiWcpDvAjN",
+  "tags": []
+}
